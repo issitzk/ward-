@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ワードウルフ</title>
+<style>
+  /* ポップで文字が読みやすいデザイン */
+  body {
+    font-family: 'Hiragino Maru Gothic ProN', 'Meiryo', sans-serif;
+    background-color: #fff9e6;
+    color: #333;
+    text-align: center;
+    padding: 20px;
+    margin: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+  }
+  .container {
+    background: #ffffff;
+    padding: 40px 20px;
+    border-radius: 20px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+    max-width: 500px;
+    width: 100%;
+  }
+  h1 {
+    color: #ff6b6b;
+    margin-top: 0;
+  }
+  .instruction {
+    font-size: 1.4rem;
+    font-weight: bold;
+    margin-bottom: 20px;
+    line-height: 1.5;
+  }
+  .input-group {
+    margin: 20px 0;
+    font-size: 1.2rem;
+  }
+  input[type="number"] {
+    font-size: 1.5rem;
+    width: 60px;
+    text-align: center;
+    border: 3px solid #4ecdc4;
+    border-radius: 10px;
+    padding: 5px;
+    margin: 0 10px;
+  }
+  button {
+    background-color: #4ecdc4;
+    color: white;
+    border: none;
+    padding: 15px 30px;
+    font-size: 1.3rem;
+    border-radius: 30px;
+    cursor: pointer;
+    font-weight: bold;
+    margin-top: 15px;
+    box-shadow: 0 5px 0 #3b9c95;
+    transition: all 0.1s;
+  }
+  button:active {
+    transform: translateY(5px);
+    box-shadow: none;
+  }
+  .hidden {
+    display: none;
+  }
+  .word-display {
+    font-size: 2.5rem;
+    font-weight: bold;
+    color: #ff6b6b;
+    margin: 30px 0;
+    padding: 30px;
+    border: 4px dashed #ffe66d;
+    border-radius: 15px;
+    background-color: #fffcfa;
+  }
+</style>
+</head>
+<body>
+
+<div class="container" id="app">
+  <!-- 1. 設定画面 -->
+  <div id="setup-screen">
+    <h1>ワードウルフ</h1>
+    <div class="input-group">
+      市民の人数: <input type="number" id="citizen-count" value="3" min="1"> 人
+    </div>
+    <div class="input-group">
+      ウルフの人数: <input type="number" id="wolf-count" value="1" min="1"> 人
+    </div>
+    <button onclick="startGame()">スタート！</button>
+  </div>
+
+  <!-- 2. 指示画面（○番目の人...） -->
+  <div id="instruction-screen" class="hidden">
+    <div class="instruction" id="turn-instruction"></div>
+    <button onclick="showTheme()">お題を見る</button>
+  </div>
+
+  <!-- 3. お題確認画面 -->
+  <div id="theme-screen" class="hidden">
+    <div class="word-display" id="word-display"></div>
+    <button onclick="nextPlayer()">お題を覚えたら、ボタンを押してください。</button>
+  </div>
+
+  <!-- 4. 完了画面 -->
+  <div id="finish-screen" class="hidden">
+    <div class="instruction">全員がお題を確認しました！<br>さあ、ウルフを見つけましょう!</div>
+    <button onclick="resetGame()">もう一度遊ぶ</button>
+  </div>
+</div>
+
+<script>
+  // 100個のお題データ
+  const themePairs = [
+    ["りんご", "みかん"], ["カレーライス", "シチュー"], ["ラーメン", "うどん"], ["ショートケーキ", "チョコレートケーキ"], ["ハンバーグ", "ステーキ"],
+    ["アイスクリーム", "かき氷"], ["麦茶", "牛乳"], ["おにぎり", "サンドイッチ"], ["目玉焼き", "ゆで卵"], ["チャーハン", "オムライス"],
+    ["ぶどう", "メロン"], ["クッキー", "おせんべい"], ["ポテトチップス", "ポップコーン"], ["トマト", "きゅうり"], ["ソーセージ", "ベーコン"],
+    ["からあげ", "とんかつ"], ["焼きそば", "たこ焼き"], ["プリン", "ゼリー"], ["ホットケーキ", "クレープ"], ["コーラ", "サイダー"],
+    ["鉛筆", "シャープペンシル"], ["消しゴム", "修正テープ"], ["ノート", "教科書"], ["算数", "国語"], ["図工", "音楽"],
+    ["体育", "休み時間"], ["黒板", "ホワイトボード"], ["ランドセル", "リュックサック"], ["給食", "お弁当"], ["定規", "分度器"],
+    ["遠足", "運動会"], ["校長先生", "担任の先生"], ["ほうき", "ぞうきん"], ["リコーダー", "鍵盤ハーモニカ"], ["絵の具", "色鉛筆"],
+    ["上履き", "体育館シューズ"], ["チョーク", "マーカー"], ["宿題", "テスト"], ["プール", "体育館"], ["教室", "図書室"],
+    ["犬", "猫"], ["ライオン", "トラ"], ["ゾウ", "キリン"], ["うさぎ", "ハムスター"], ["ペンギン", "アザラシ"],
+    ["カラス", "ハト"], ["カブトムシ", "クワガタ"], ["チョウチョ", "トンボ"], ["メダカ", "金魚"], ["イルカ", "クジラ"],
+    ["サル", "ゴリラ"], ["ワニ", "ヘビ"], ["カエル", "オタマジャクシ"], ["スズメ", "ツバメ"], ["カニ", "エビ"],
+    ["アリ", "ダンゴムシ"], ["パンダ", "コアラ"], ["カバ", "サイ"], ["タコ", "イカ"], ["クマ", "オオカミ"],
+    ["サッカー", "野球"], ["ドッジボール", "鬼ごっこ"], ["かくれんぼ", "だるまさんがころんだ"], ["水泳", "マラソン"], ["なわとび", "鉄棒"],
+    ["ブランコ", "すべり台"], ["トランプ", "UNO"], ["ゲーム機", "スマートフォン"], ["YouTube", "テレビ"], ["漫画", "アニメ"],
+    ["海賊", "忍者"], ["魔法使い", "勇者"], ["自転車", "一輪車"], ["ピアノ", "ギター"], ["お絵かき", "粘土"],
+    ["卓球", "テニス"], ["バスケットボール", "バレーボール"], ["ボウリング", "カラオケ"], ["ジェットコースター", "お化け屋敷"], ["ブロック遊び", "パズル"],
+    ["海", "山"], ["太陽", "月"], ["夏休み", "冬休み"], ["クリスマス", "お正月"], ["春", "秋"],
+    ["雨", "雪"], ["朝", "夜"], ["時計", "カレンダー"], ["ベッド", "布団"], ["お風呂", "シャワー"],
+    ["歯ブラシ", "タオル"], ["テレビ", "パソコン"], ["電車", "バス"], ["飛行機", "新幹線"], ["冷蔵庫", "電子レンジ"],
+    ["扇風機", "エアコン"], ["傘", "レインコート"], ["靴", "靴下"], ["星", "雲"], ["誕生日", "お祭り"]
+  ];
+
+  let players = [];
+  let currentPlayerIndex = 0;
+
+  function startGame() {
+    const citizenCount = parseInt(document.getElementById('citizen-count').value);
+    const wolfCount = parseInt(document.getElementById('wolf-count').value);
+
+    if (isNaN(citizenCount) || isNaN(wolfCount) || citizenCount < 1 || wolfCount < 1) {
+      alert("正しい人数を入力してください。");
+      return;
+    }
+
+    // お題をランダムに1つ選ぶ
+    const randomTheme = themePairs[Math.floor(Math.random() * themePairs.length)];
+    
+    // どちらの言葉をウルフにするかランダムで決める
+    const isFirstWordWolf = Math.random() < 0.5;
+    const citizenWord = isFirstWordWolf ? randomTheme[1] : randomTheme[0];
+    const wolfWord = isFirstWordWolf ? randomTheme[0] : randomTheme[1];
+
+    // 役職リストを作成してシャッフル
+    players = [];
+    for (let i = 0; i < citizenCount; i++) players.push(citizenWord);
+    for (let i = 0; i < wolfCount; i++) players.push(wolfWord);
+    shuffleArray(players);
+
+    currentPlayerIndex = 0;
+    
+    document.getElementById('setup-screen').classList.add('hidden');
+    showInstruction();
+  }
+
+  function showInstruction() {
+    document.getElementById('theme-screen').classList.add('hidden');
+    document.getElementById('instruction-screen').classList.remove('hidden');
+    document.getElementById('turn-instruction').innerText = 
+      `${currentPlayerIndex + 1}番目の人が、ボタンを押して自分のお題を見てください`;
+  }
+
+  function showTheme() {
+    document.getElementById('instruction-screen').classList.add('hidden');
+    document.getElementById('theme-screen').classList.remove('hidden');
+    document.getElementById('word-display').innerText = players[currentPlayerIndex];
+  }
+
+  function nextPlayer() {
+    currentPlayerIndex++;
+    if (currentPlayerIndex < players.length) {
+      showInstruction();
+    } else {
+      document.getElementById('theme-screen').classList.add('hidden');
+      document.getElementById('finish-screen').classList.remove('hidden');
+    }
+  }
+
+  function resetGame() {
+    document.getElementById('finish-screen').classList.add('hidden');
+    document.getElementById('setup-screen').classList.remove('hidden');
+  }
+
+  // 配列をシャッフルする関数（フィッシャー–イェーツのシャッフル）
+  function shuffleArray(array) {
+    for (let i = array.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [array[i], array[j]] = [array[j], array[i]];
+    }
+  }
+</script>
+
+</body>
+</html>
